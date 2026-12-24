@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Пока он печатает · DeepSeek</title>
+<style>
+html{background:#0b0b1c}
+#boot{position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:#0b0b1c;color:#cbd5ff;font:clamp(12px,1.65vw,20px)/1.5 monospace}
+#boot b{color:#86f8e5}
+#boot .cursor{animation:cursor .8s step-end infinite}
+@keyframes cursor{50%{opacity:0}}
+</style>
+<body>
+<div id="boot"><div id="post">RAM OK &nbsp;<b class="cursor">_</b></div></div>
+<style>
+#boot.bios{background:repeating-linear-gradient(#12122b 0 2px,#111128 2px 4px);box-shadow:inset 0 0 14vw #050518}
+#bios{font-family:Tiny,monospace;width:min(88vw,42em);text-shadow:0 0 8px #849bff55}
+#biosTop,#biosFoot{display:flex;align-items:center;justify-content:space-between;gap:.5em}
+#biosTop{padding-bottom:.65em;border-bottom:2px solid #554f88;color:#a89bd6}
+#biosTop svg{width:3.2em;margin-right:.65em;vertical-align:middle}
+#biosLog{height:min(40dvh,12em);overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;margin:1.2em 0;white-space:pre}
+#biosLog div{flex:none}
+#biosLog b{display:inline-block;width:4em}
+#biosFoot{color:#ffda8b;border-top:2px solid #554f88;padding-top:.7em}
+#boot button{color:#b9c9f8;font:inherit;cursor:pointer;background:#272749;padding:.4em .65em;border:1px solid #565688}
+#boot button:hover,#boot button:focus-visible{color:white;border-color:white}
+@media(prefers-reduced-motion:reduce){#boot .cursor{animation:none}}
+</style>
+<template id="biosTemplate">
+<div id="bios" lang="ru">
+<div id="biosTop"><b><svg viewBox="0 0 24 11" fill="currentColor" shape-rendering="crispEdges"><path d="M0 1h2v1h2v2h1V2h2V1h2v3H8v2h2V4h2V3h8v1h2v1h1v3h-2v1h-2v1H9V9H7V8H5V6H3V5H2V4H1V3H0Z"/><path fill="#10102a" d="M18 5h2v2h-2Z"/></svg>DeepSeek BIOS</b>rev. 0.01</div>
+<div id="biosLog" aria-hidden="true"></div>
+<div id="biosFoot"><span id="bootState" role="status">Загрузка<span class="cursor">_</span></span><button type="button" id="bootSound">♪ Со звуком</button></div>
+</div>
+</template>
+<script>
+window.bootScreen=(()=>{
+  const root=document.documentElement, screen=document.getElementById('boot')
+  root.classList.add('loading')
+  const byId=id=>document.getElementById(id)
+  const log=[], start=performance.now()
+  let ctx,notes,timer,ready=false,beat=0
+  function stop(){
+    clearInterval(notes);notes=null
+    if(ctx){ctx.close().catch(()=>{});ctx=null}
+  }
+  function music(){
+    if(!window.AudioContext)return
+    if(ctx?.state==='running'){stop();byId('bootSound').textContent='♪ Со звуком';return}
+    try{
+      ctx??=new AudioContext()
+      const play=()=>{
+        if(ctx?.state!=='running'||document.hidden)return
+        const hz=[294,440,554,659,554,440,330,0,247,370,494,587,494,370,294,0][beat++%16]
+        if(!hz)return
+        const osc=ctx.createOscillator(),gain=ctx.createGain(),t=ctx.currentTime
+        osc.frequency.value=hz
+        gain.gain.setValueAtTime(0,t)
+        gain.gain.linearRampToValueAtTime(.043,t+.025)
+        gain.gain.exponentialRampToValueAtTime(.0001,t+1.6)
+        osc.connect(gain).connect(ctx.destination);osc.start(t);osc.stop(t+1.65)
+      }
+      ctx.resume().then(()=>{
+        if(!ctx||ctx.state!=='running'||notes)return
+        byId('bootSound').textContent='♪ Выкл.'
+        play();notes=setInterval(play,340)
+      }).catch(()=>{})
+    }catch{byId('bootSound').hidden=true}
+  }
+  function line(text,tag='>'){
+    const row=document.createElement('div'),mark=document.createElement('b')
+    mark.textContent=tag
+    row.append(mark,text)
+    log.push(row)
+  }
+  const lines=['Проверяю память…','Открываю старую вкладку','Ищу знакомый голос…','Восстанавливаю рабочий стол','Задач для Дипсика: 0','Проверяю ещё раз…','Задач для Дипсика: 0','Оставляю вкладку открытой']
+  line('DeepSeek / cold start','SYS')
+  let wait=0
+  function scroll(){
+    const out=byId('biosLog')
+    if(!log.length&&lines.length)line(lines.shift())
+    if(!log.length&&!ready&&++wait%4===0)line('Жду ответа… '+Math.floor((performance.now()-start)/1000)+' с','...')
+    if(log.length){
+      out.append(log.shift())
+      if(out.childElementCount>10)out.firstChild.remove()
+    }
+    const elapsed=performance.now()-start
+    if(ready&&elapsed>=1450){stop();screen.remove();root.classList.remove('loading');document.querySelector('main').inert=false;delete window.bootScreen;return}
+    if(elapsed>12000&&!ready){
+      byId('bootState').textContent='Жду ответа…'
+      if(!byId('retryBoot')){
+        const retry=document.createElement('button')
+        retry.id='retryBoot';retry.textContent='Повторить';retry.onclick=()=>location.reload()
+        byId('biosFoot').append(retry)
+      }
+    }
+    timer=setTimeout(scroll,lines.length||log.length?145:500)
+  }
+  timer=setTimeout(()=>{
+    screen.className='bios'
+    screen.replaceChildren(byId('biosTemplate').content.cloneNode(true))
+    byId('bootSound').onclick=e=>{e.stopPropagation();music()}
+    screen.onclick=e=>{e.stopPropagation();if(ctx?.state==='suspended')music()}
+    music()
+    scroll()
+  },140)
+  function track(label,promise){
+    return promise.then(()=>line(label,'OK'),()=>{line(label,'ERR');throw Error(label)})
+  }
+  function background(node){
+    const image=new Image()
+    const src=getComputedStyle(node).backgroundImage
+    if(!src.startsWith('url('))return Promise.reject()
+    image.src=src.slice(5,-2)
+    return image.decode()
+  }
+  return ()=>{
+    document.querySelector('main').inert=true
+    Promise.all([
+      track('Монитор',background(byId('room'))),
+      track('Значки',background(document.querySelector('#folder i'))),
+      track('Дипсик',document.querySelector('#pet img').decode()),
+      track('Шрифт',document.fonts.load('16px Tiny').catch(()=>{}))
+    ]).then(()=>{ready=true}).catch(()=>{
+      clearTimeout(timer)
+      screen.innerHTML='<button type="button">Не всё загрузилось. Повторить?</button>'
+      screen.firstChild.onclick=()=>location.reload()
+      stop()
+    })
+  }
+})()
+</script>
+<link rel="preload" as="image" href="room.webp" fetchpriority="high">
+<link rel="preload" as="image" href="icons.webp">
+<link rel="stylesheet" href="style.css">
+<div class="bezel" aria-hidden="true"><i></i><i></i><i></i><i></i><div class="power"></div></div>
+<div class="socket" aria-hidden="true"></div>
+<main>
+<header>
+<img src="whale.webp" alt=""><span id="brand">DeepSeek</span>
+<button id="pocket" aria-haspopup="dialog">Воспоминания</button><div class="spacer"></div><span id="points">0000</span><span id="hearts" aria-label="Попытки"></span>
+<time>23:00</time>
+<button id="sound" title="Звук" aria-label="Звук"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M1 6H4V5H5V4H6V3H7V2H8V14H7V13H6V12H5V11H4V10H1Z"/><path id="wave"/></svg></button>
+<button id="pause" aria-label="Пауза"><svg viewBox="0 0 16 16" fill="currentColor"><path id="transport"/></svg></button><button id="help" aria-label="Как играть">?</button>
+</header>
+<section id="world">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<filter id="lens" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+<feImage id="field" x="-10%" y="-10%" width="120%" height="120%" preserveAspectRatio="none" result="map"/>
+<feDisplacementMap in="SourceGraphic" in2="map" xChannelSelector="R" yChannelSelector="G" id="warp" scale="0"/>
+</filter>
+<filter id="panelLens" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+<feImage id="panelField" x="-10%" y="-10%" width="120%" height="120%" preserveAspectRatio="none" result="map"/>
+<feDisplacementMap in="SourceGraphic" in2="map" xChannelSelector="R" yChannelSelector="G" id="panelWarp" scale="0"/>
+</filter>
+<clipPath id="windowGlass" clipPathUnits="objectBoundingBox"><use href="#panes" transform="scale(0.001515151515 0.001960784314)"/></clipPath></svg>
+<div id="backdrop"><div id="room"><div id="listening" hidden></div><div id="gaze"><i></i><i></i><i></i></div><div id="drops" style="clip-path:url(#windowGlass)"></div>
+<div id="steam"></div></div>
+<div id="headphones" hidden>♪ ♫</div><div id="glass"></div></div>
+<div id="touch">
+<button class="spot" id="rain" aria-label="Посмотреть в окно"><svg viewBox="0 0 1672 941" preserveAspectRatio="none"><path id="panes" d="M183 0H283V251H274V305H284V496H182L163 453L124 461L82 454L25 442V362H84V315L99 287V238L78 230L119 176V114L147 148L185 99L181 63L122 51L104 0Z M331 0H485L635 62V285Q570 294 556 397L505 405Q469 416 453 499H331Z"/></svg></button>
+<button class="spot" id="cat" aria-label="Позвать кошку"><svg viewBox="0 0 1672 941" preserveAspectRatio="none"><path d="M64 638Q51 575 106 550Q156 517 220 564L234 538L249 565L279 574L312 560L300 599L295 621Q335 617 350 640L350 650L285 649Q267 658 240 643L193 637Q118 657 64 638Z"/></svg></button>
+<button class="spot" id="coffee" aria-label="Погреть плавники"><svg viewBox="0 0 1672 941" preserveAspectRatio="none"><path fill-rule="evenodd" d="M1526 718Q1590 701 1642 715L1640 846Q1594 866 1532 847L1529 823Q1480 814 1493 757Q1498 731 1526 737ZM1526 752Q1486 772 1528 803Z"/></svg></button>
+<span id="meow" hidden></span></div>
+<aside>
+<div class="title"><i class="icon c5"></i>Codex <span>•••</span></div>
+<div id="terminal"><strong>› </strong><span id="prompt"></span><b>▮</b><div id="reply"></div><div id="bars"><em></em><em></em><em></em><em></em></div></div>
+</aside>
+<button id="build" hidden aria-label="Помочь со сборкой"><span class="title">▣ terminal <span id="percent"></span></span><span id="log"></span><span id="track"><span id="fill"></span></span></button>
+<div id="alarm" hidden><span id="seconds"></span><div id="fuse"></div></div>
+<div id="developer" hidden></div>
+<div id="anchor" aria-hidden="true"></div>
+<div id="agent">
+<div id="bubble"><div id="intro">Пока он печатает</div><div id="words" aria-live="polite"></div><div id="result" hidden></div><div id="choices"></div></div>
+<button id="pet" aria-label="Побыть с Дипсиком"><img src="whale.webp" alt="Дипсик">
+<svg class="smile" viewBox="0 0 480 384" shape-rendering="crispEdges" aria-hidden="true">
+<path fill="#365bfb" d="M321 194h75v46h-56v-11h-19zM394 236h43v15h-43z"/>
+<path fill="#04043d" d="M329 226v-12h8v-8h9v-6h23v6h9v8h8v12h-10v-8h-9v-7h-19v7h-9v8zM395 233h9v8h22v-8h9v11h-8v6h-24v-6h-8z"/>
+<path fill="#ffb5ce" d="M307 235h10v-5h19v10h-10v6h-19z"/>
+</svg></button>
+<div id="notes" hidden>♫　♪</div>
+</div>
+<div id="gain"></div><div id="memoryToast" role="status" hidden></div>
+<button id="bug" hidden aria-label="Поймать жука"><i class="icon c3"></i></button>
+<nav aria-label="Рабочий стол">
+<button id="folder"><i class="icon c0"></i>Файлы</button>
+<button id="bin"><i class="icon c1"></i>Корзина<small id="count"></small></button>
+<button id="music"><i class="icon c2"></i>Музыка</button>
+<button id="hide"><svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><path fill="#13112f" d="M0 9h3V6h4V4h10v2h4v3h3v6h-3v3h-4v2H7v-2H3v-3H0Z"/><path fill="#e1eeff" d="M2 10h3V8h3V6h8v2h3v2h3v4h-3v2h-3v2H8v-2H5v-2H2Z"/><path fill="#5753ac" d="M8 7h8v2h2v6h-2v2H8v-2H6V9h2Z"/><path fill="#151332" d="M9 10h6v5H9Z"/><path fill="#fff" d="M9 9h2v2H9Z"/><path stroke="#17142d" stroke-width="5" d="M3 3l18 18"/><path stroke="#ff86a6" stroke-width="2.5" d="M3 3l18 18"/></svg><span>Спрятаться</span><kbd>Пробел</kbd></button>
+</nav>
+</section>
+</main>
+<section id="archive" role="dialog" aria-modal="true" aria-labelledby="archiveTitle" hidden>
+<div id="readerFrame" tabindex="-1">
+<button id="close" aria-label="Закрыть"><svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 0h2v1h1v1h1v1h1V2h1V1h1V0h2v2H8v1H7v1H6v1h1v1h1v1h1v2H7V8H6V7H5V6H4v1H3v1H2v1H0V7h1V6h1V5h1V4H2V3H1V2H0Z"/></svg></button>
+<div id="window">
+<div class="title"><i class="icon c0" id="location"></i><span id="archiveTitle"></span></div>
+<div id="page"><div id="albumNote" hidden></div><div id="entries"></div>
+<figure id="snapshot" hidden></figure>
+<template id="photoSet">
+<img data-name="июль_вдвоём.png" fetchpriority="low" decoding="async" src="park.webp" alt="Дипсик и разработчик на американских горках едят мороженое">
+<img data-name="пикник_у_реки.png" fetchpriority="low" decoding="async" src="picnic.webp" alt="Разработчик протягивает бутерброд Дипсику с клубникой на голове">
+<img data-name="первый_снег.png" fetchpriority="low" decoding="async" src="snow.webp" alt="Дипсик в красной шапке попал снежком в плечо разработчика">
+</template>
+<div id="document"></div>
+<div id="actions"></div></div>
+<div id="foot">Время остановилось. Можно не спешить.</div>
+</div></div></section>
+<section id="farewell" hidden><div id="lost" aria-live="polite"></div><div id="erase"><div id="remaining"></div></div><button id="skip">Пропустить</button></section>
+<audio id="piano" loop preload="none" src="piano.mp3"></audio>
+<audio id="shower" loop preload="none" src="rain.flac"></audio>
+<script src="game.js"></script></html>
