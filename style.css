@@ -42,7 +42,8 @@ header button{width:1.5em;height:1.5em;font-weight:bold}
 svg{width:1.1em;vertical-align:middle}
 #world{flex:1;position:relative;background:#14112f;overflow:hidden}
 #backdrop,#room,#gaze,#glass{position:absolute;inset:0;pointer-events:none}
-#room{background:url(room.webp) center/100% 100%}
+#roomImage{display:block;width:100%;height:100%}
+.optics:not(.phone) :is(#room,#touch){filter:url(#lens)}
 /* Only the face region of the 1672 × 941 scene changes. */
 #gaze i,#listening{position:absolute;top:0;left:calc(100% * 608 / 1672);width:calc(100% * 688 / 1672);height:calc(100% * 640 / 941);background:center/100% 100%}
 #gaze i{opacity:0}
@@ -124,33 +125,12 @@ kbd{font:inherit;font-size:.85em;color:#d4cbff}
 @keyframes blink{50%{opacity:0}}
 @keyframes float{50%{transform:translateY(-.38em)}}
 @media(min-aspect-ratio:2/1),(max-height:520px) and (orientation:landscape){
-body{font-size:3.1vh}header{height:9vh}#agent,#anchor{width:10%;bottom:24%}nav{font-size:2.9vh}nav .icon{width:2.45em}#bubble{width:28vw}
+body{font-size:3.1vh}header{height:9vh}
+:where(html:not(.phone)) :is(#agent,#anchor){width:10%;bottom:24%}nav{font-size:2.9vh}nav .icon{width:2.45em}#bubble{width:28vw}
 }
-@media(max-aspect-ratio:6/5){
-body{font-size:clamp(16px,3.8vw,25px)}
-header{height:7vh;gap:1vw}header img{margin:0}time,kbd{display:none}
-aside{top:2%;left:auto;right:2%;width:32%;font-size:min(.8em,2.7vw)}
-#terminal{padding:.45em;min-height:7em}
-#bars{display:none}
-#agent,#anchor{width:24%;bottom:24%;left:28%}
-#bubble{width:65vw;left:-16vw;font-size:1.08em}
-nav{font-size:clamp(12px,3.35vw,19px)}
-nav button{left:1%;min-width:5em}
-#folder{top:auto;bottom:19%}
-#music{top:auto;left:auto;right:1%;bottom:19%}
-#bin{bottom:4%}
-#hide{right:1%;bottom:4%}
-#bug{left:calc(69% + 10% * var(--travel));top:calc(64% - 24% * var(--travel))}
-#developer{left:auto;right:60%;top:3%;max-width:37%}
-}
-@media(orientation:portrait) and (max-height:730px){#agent,#anchor{bottom:27%;width:19%}#bubble{font-size:.94em}nav .icon{width:2.3em}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 #words{white-space:pre-line;overflow-wrap:anywhere}
-@media(max-aspect-ratio:6/5){
- #bubble{padding:.55em .75em}
- #words{max-height:27dvh;overflow:auto}
-}
 #pocket{width:auto;white-space:nowrap;color:var(--gold);font-weight:400;background:#393563;padding:0 .45em;border-radius:.28em}
 #albumNote:not([hidden]) + #entries{grid-template-columns:repeat(3,1fr);gap:.6em;margin-top:1em}
 #entries button:is(.unknown,.found){
@@ -201,29 +181,10 @@ aside,#build,#window{filter:var(--curve,none)}
 .cover #alarm{background:#224c63;border-color:var(--ice)}
 .paused *{animation-play-state:paused!important}
 @media(min-aspect-ratio:2/1),(max-height:520px) and (orientation:landscape){
- .cover #agent{bottom:24%}
+ :where(html:not(.phone)) .cover #agent{bottom:24%}
  #words{max-height:28vh}
  #build{top:42%}
 }
-@media(max-aspect-ratio:6/5){
- #room{inset:0 auto auto 0;width:100%;height:63vw;mask-image:linear-gradient(black 84%,transparent)}
-
- #build{left:auto;right:2%;top:calc(2% + 28vw);width:36%;font-size:min(.75em,3.15vw);pointer-events:auto}
- #build .title{display:none}
- #log{min-height:0;padding:.35em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- #track{margin:0 .4em .25em}
- #agent:is(.cat,.window){left:25%;bottom:21%}
- #agent.fixing,#agent.music{left:44%}
- .cover #agent{left:28%;bottom:24%}
- .idle #bubble,.paused #bubble,.end #bubble{width:88vw;left:-22vw}
- :is(.idle,.paused,.end) #bubble:after{left:38%}
- #alarm{bottom:25%;right:4%}
- #words{max-height:26dvh}
- .warn #developer{font-size:1.15em}
- #pocket{font-size:.86em}
- #brand{display:none}
-}
-@media(orientation:portrait) and (max-height:730px){.cover #agent{bottom:27%}}
 @media(prefers-reduced-motion:reduce){#drops,#steam{display:none}}
 #listening{background-image:url(listen.webp);mask-image:radial-gradient(ellipse 29% 42% at 53% 54%,black 68%,transparent 100%)}
 html:not(.loading) #steam{position:absolute;left:91.4%;top:60.5%;width:7.3%;height:16%;background:url(steam.webp) 0 0/400% 200%;opacity:.48;image-rendering:pixelated;mask-image:linear-gradient(transparent,#000 20% 85%,transparent);animation:vapor 2.4s steps(1) infinite}
@@ -287,33 +248,121 @@ header svg{shape-rendering:crispEdges}
 .deleting #pet{animation:erase 11s steps(15) forwards;opacity:1}
 @keyframes erase{0%,20%{clip-path:inset(0)}100%{clip-path:inset(0 100% 0 0)}}
 .gone #pet{visibility:hidden}
-@media(max-aspect-ratio:6/5){
- #touch{height:63vw}
- #headphones{top:18vw}
- #hearts svg{width:.83em}
- header{gap:.65vw}
- #farewell{top:12%}
-}
 
 #albumNote{color:#d7d1ff;line-height:1.24;margin-bottom:.3em}
 #memoryToast{position:absolute;top:3%;left:14%;padding:.4em .65em;z-index:2;background:#27214e;color:var(--gold);border:2px solid #a491df;box-shadow:0 3px var(--ink);font-size:.9em;pointer-events:none}
-@media(max-aspect-ratio:6/5){#memoryToast{left:50%;transform:translateX(-50%);white-space:nowrap;font-size:min(4vw,18px)}}
-@media(max-width:370px){header{font-size:14px}}
-@media(max-aspect-ratio:6/5){
 
- header{height:clamp(42px,6.6vh,60px);padding:0 2.5vw}
- #agent.fixing #bubble{left:-30vw}
- #agent.fixing #bubble:after{left:65%}
- #agent,#anchor,.cover #agent{left:37%;bottom:18%}
- .idle #bubble,.paused #bubble,.end #bubble{left:-33vw;width:89vw}
- :is(.idle,.paused,.end) #bubble:after{left:50%}
- #bubble{left:-21vw}
- #agent.music #bubble{left:-17vw}
- #alarm{bottom:32%;right:5%}
+/* Narrow desktop and tablet windows stack the controls below the scene. */
+.stacked body{font-size:clamp(16px,3.8vw,25px)}
+.stacked header{height:clamp(42px,6.6vh,60px);padding:0 2.5vw;gap:.65vw}
+.stacked header img{margin:0}
+.stacked :is(time,kbd,#bars,#brand,#build .title){display:none}
+.stacked #pocket{font-size:.86em}
+.stacked #hearts svg{width:.83em}
+.stacked #room{inset:0 auto auto 0;width:100%;mask-image:linear-gradient(black 84%,transparent)}
+.stacked :is(#room,#touch){height:63vw}
+.stacked #headphones{top:18vw}
+.stacked aside{top:2%;left:auto;right:2%;width:32%;font-size:min(.8em,2.7vw)}
+.stacked #terminal{padding:.45em;min-height:7em}
+.stacked #build{left:auto;right:2%;top:calc(2% + 28vw);width:36%;font-size:min(.75em,3.15vw);pointer-events:auto}
+.stacked #log{min-height:0;padding:.35em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stacked #track{margin:0 .4em .25em}
+.stacked nav{font-size:clamp(12px,3.35vw,19px)}
+.stacked nav button{left:1%;min-width:5em}
+.stacked #folder{top:auto;bottom:19%}
+.stacked #music{top:auto;left:auto;right:1%;bottom:19%}
+.stacked #bin{bottom:4%}
+.stacked #hide{right:1%;bottom:4%}
+.stacked #bug{left:calc(69% + 10% * var(--travel));top:calc(64% - 24% * var(--travel))}
+.stacked #developer{left:auto;right:60%;top:3%;max-width:37%}
+.stacked .warn #developer{font-size:1.15em}
+.stacked #agent,.stacked #anchor{width:24%;left:37%;bottom:18%}
+.stacked #agent:is(.cat,.window){left:25%;bottom:21%}
+.stacked #agent:is(.fixing,.music){left:44%}
+.stacked .cover #agent{left:37%;bottom:18%}
+.stacked #bubble{width:65vw;left:-21vw;font-size:1.08em;padding:.55em .75em}
+.stacked #words{max-height:26dvh}
+.stacked #agent.fixing #bubble{left:-30vw}
+.stacked #agent.fixing #bubble:after{left:65%}
+.stacked #agent.music #bubble{left:-17vw}
+.stacked :is(.idle,.paused,.end) #bubble{left:-33vw;width:89vw;font-size:1em}
+.stacked :is(.idle,.paused,.end) #bubble:after{left:50%}
+.stacked #alarm{bottom:32%;right:5%}
+.stacked #farewell{top:12%}
+.stacked #memoryToast{left:50%;transform:translateX(-50%);white-space:nowrap;font-size:min(4vw,18px)}
+@media(orientation:portrait) and (max-height:730px){
+ .stacked :is(#agent,#anchor){width:19%}
+ .stacked #bubble{font-size:.94em}
+ .stacked nav .icon{width:2.3em}
 }
-
+@media(max-width:370px){.stacked header{font-size:14px}}
 @media(max-aspect-ratio:2/3){
- aside,#build{top:63vw;width:46%;font-size:3.3vw}
- aside{left:2%;right:auto}
- #terminal{min-height:4.7em}
+ .stacked aside,.stacked #build{top:63vw;width:46%;font-size:3.3vw}
+ .stacked aside{left:2%;right:auto}
+ .stacked #terminal{min-height:4.7em}
 }
+
+#rotate{
+ position:fixed;inset:0;z-index:100;display:grid;place-content:center;justify-items:center;gap:1em;
+ background:repeating-linear-gradient(#12122b 0 2px,#111128 2px 4px);
+ color:var(--cream);font-size:clamp(20px,6vw,32px);text-align:center
+}
+#rotate svg{width:3.4em;color:var(--ice)}
+#session[inert] *{animation-play-state:paused!important}
+
+/* Keep the phone's entire desktop in the same coordinates as the room drawing. */
+.phone body{
+ --rim:5px;--chin:8px;--bar:clamp(30px,9dvh,42px);
+ --top:calc(var(--rim) + env(safe-area-inset-top));
+ --right:calc(var(--rim) + env(safe-area-inset-right));
+ --bottom:calc(var(--chin) + env(safe-area-inset-bottom));
+ --left:calc(var(--rim) + env(safe-area-inset-left));
+ -webkit-text-size-adjust:100%;font-size:clamp(12px,3.7dvh,17px)
+}
+.phone main,.phone .socket{
+ inset:var(--top) var(--right) auto var(--left);
+ height:calc(100dvh - var(--top) - var(--bottom))
+}
+.phone main{container-type:size;background:#0b0b1c}
+.phone header{height:var(--bar);flex:none;padding:0 2%;gap:1%;font-size:1em}
+.phone header button{height:100%;min-width:2.4em}
+.phone #pocket{height:80%}
+.phone :is(kbd,time){display:none}
+.phone #world{
+ flex:none;margin:auto;container-type:size;aspect-ratio:1672/941;
+ width:min(100cqw,calc((100cqh - var(--bar)) * 1672 / 941));
+ font-size:clamp(10px,min(2.2cqw,3.55cqh),16px)
+}
+.phone nav{font-size:1em}
+.phone nav button{min-width:4.7em;min-height:3.9em;left:1%;align-content:center}
+.phone nav .icon,.phone #hide svg{width:2.45em}
+.phone #hide{left:auto;right:13%}
+:where(.phone) #bubble{display:flex;flex-direction:column}
+.phone #bubble{
+ width:33cqw;left:-10cqw;max-height:54cqh;
+ padding:.6em .8em;--px:2px;font-size:1.04em
+}
+.phone :is(.idle,.paused,.end) #bubble{width:37cqw;left:-12cqw;font-size:max(9px,2cqw);line-height:1.04}
+.phone .paused #words{white-space:normal}
+@container(max-width:450px){
+ .phone .idle #words{white-space:normal}
+ .phone #bubble{padding:.45em .6em}
+}
+.phone #agent.fixing #bubble{left:-22cqw}
+.phone #agent.window #bubble{max-height:45cqh;width:37cqw}
+.phone #agent.cat #bubble{left:-4cqw;width:37cqw}
+.phone #agent.cat #bubble:after{left:28%}
+.phone #intro{font-size:1.25em;margin-bottom:.2em}
+.phone #words{max-height:none;min-height:0}
+.phone #choices{flex:none}
+.phone #choices button{font-size:.96em;min-height:2.3em;margin-top:.3em}
+.phone #developer{max-width:38%;font-size:1.1em}
+.phone aside,.phone #build{font-size:.86em;width:26%;right:2%}
+.phone #terminal{min-height:6em;padding:.5em}
+.phone #bars{display:none}
+.phone #build{top:43%}
+.phone #log{min-height:4.3em;padding:.4em;overflow-wrap:anywhere}
+.phone #archive,.phone #farewell{padding:var(--top) var(--right) var(--bottom) var(--left)}
+.phone #readerFrame{width:min(650px,100vw - var(--left) - var(--right) - 2em);font-size:clamp(14px,4dvh,18px)}
+.phone #window{max-height:calc(100dvh - var(--top) - var(--bottom) - 2em)}
+@media(max-width:540px){.phone #brand{display:none}}

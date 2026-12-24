@@ -67,13 +67,16 @@ function reset(){
   say('Я Дипсик. Раньше мы с ним до утра писали код. Теперь он всё делает с Codex.\n\nМоя вкладка ещё открыта. Если он меня заметит, вспомнит, что пора удалить.\n\nПоможешь спрятаться?',{'Побыть рядом':start})
   draw()
 }
+function hideControl(){
+  return document.documentElement.classList.contains('phone')?'«Спрятаться»':'пробел'
+}
 function start(){
   // Move the original images once so later evenings reuse the same requests.
   $('snapshot').append($('photoSet').content)
   soundOn()
   s.phase='work'
   s.quiet=0
-  say('Поднимет глаза — жми пробел. Заглянем в корзину?')
+  say('Поднимет глаза — жми '+hideControl()+'. Заглянем в корзину?')
   tone(480)
   draw()
 }
@@ -305,6 +308,10 @@ function pixelOutline(path){
   ctx.putImageData(outline,0,0)
   path.closest('.spot').append(canvas)
 }
+// The wrapper lock is independent of the pause menu, archive and boot screen.
+function rotationLocked(){
+  return !$('rotate').hidden
+}
 // Optical displacement is computed once, in lens coordinates.
 function scene(){
   if(window.CanvasRenderingContext2D){
@@ -322,12 +329,30 @@ function scene(){
     $('field').setAttribute('href',field)
     $('panelField').setAttribute('href',field)
     document.querySelectorAll('aside,#build,#window').forEach(panel=>panel.style.setProperty('--curve','url(#panelLens)'))
-    $('touch').style.filter=$('room').style.filter='url(#lens)'
+    document.documentElement.classList.add('optics')
   }
   for(let i=0;i<65;i++){
     const drop=document.createElement('i')
     drop.style.cssText='left:'+Math.random()*100+'%;animation-delay:-'+Math.random()+'s;animation-duration:'+(0.5+Math.random()*.75)+'s;opacity:'+(0.16+Math.random()*.45)
     $('drops').append(drop)
+  }
+  const phone=window.matchMedia?.('(any-pointer:coarse) and (max-width:600px), (any-pointer:coarse) and (max-height:600px)')
+  const portrait=window.matchMedia?.('(orientation:portrait)')
+  function layout(){
+    const classes=document.documentElement.classList
+    classes.toggle('phone',!!phone?.matches)
+    classes.toggle('stacked',!phone?.matches&&innerWidth/innerHeight<=1.2)
+    const blocked=!!(phone?.matches&&portrait.matches)
+    if(blocked!==rotationLocked()){
+      $('session').inert=blocked
+      $('rotate').hidden=!blocked
+      if(s)ambience()
+      if(audio){
+        if(blocked)audio.suspend().catch(()=>{})
+        else if(!muted)audio.resume().catch(()=>{})
+      }
+    }
+    fit()
   }
   function fit(){
     const a=$('anchor').getBoundingClientRect()
@@ -338,10 +363,13 @@ function scene(){
     $('pet').style.setProperty('--dy',(f.top+f.height*.21-a.top-a.height/2)+'px')
     $('pet').style.setProperty('--size',f.width/(a.width||1)*.93)
   }
-  window.addEventListener('resize',fit)
+  if(window.ResizeObserver)new ResizeObserver(fit).observe($('world'))
+  phone?.addEventListener('change',layout)
+  portrait?.addEventListener('change',layout)
+  window.addEventListener('resize',layout)
   window.addEventListener('load',fit)
   document.fonts?.ready.then(fit)
-  fit()
+  layout()
 }
 let rainVolume,rainFilter
 function rainSound(){
@@ -405,7 +433,7 @@ function media(id){
 }
 const piano=media('piano'),shower=media('shower')
 function ambience(){
-  const audible=s.phase!=='idle'&&!muted&&!s.paused&&s.phase!=='end'&&s.phase!=='deleting'&&!document.hidden
+  const audible=!rotationLocked()&&s.phase!=='idle'&&!muted&&!s.paused&&s.phase!=='end'&&s.phase!=='deleting'&&!document.hidden
   const t=audio?.currentTime||0
   const breeze=.69+.19*Math.sin(t*.19)+.12*Math.sin(t*.47)
   const near=s.destination==='window'
@@ -565,7 +593,7 @@ function terminal(){
     output[2]='> waiting for fix…'
   }
   const current=s.bug||progress>=100||s.rewards.has('bug'+s.round)?2:progress>=18?1:0
-  $('log').textContent=innerWidth/innerHeight<=1.2?output[current]:output.slice(0,current+1).join('\n')
+  $('log').textContent=document.documentElement.classList.contains('stacked')?output[current]:output.slice(0,current+1).join('\n')
   $('fill').style.width=progress+'%'
 }
 function build(){
@@ -647,7 +675,7 @@ function tick(dt){
       s.bug=0
       $('developer').hidden=false
       $('developer').textContent='А?..'
-      say(s.cover?'Я за папкой. Тсс…':'Он поднял глаза! Жми пробел!')
+      say(s.cover?'Я за папкой. Тсс…':'Он поднял глаза! Жми '+hideControl()+'!')
       tone(660,.45)
     }
   }
@@ -757,9 +785,15 @@ $('pet').onclick=()=>play(pet)
 $('pause').onclick=()=>pause()
 $('help').onclick=()=>pause(true)
 $('sound').onclick=()=>{muted=!muted;soundOn();tone(520);draw()}
+document.addEventListener('click',e=>{
+  if(rotationLocked()){
+    e.preventDefault()
+    e.stopImmediatePropagation()
+  }
+},true)
 document.addEventListener('click',()=>{piano.retry();shower.retry();soundOn();draw()})
 document.addEventListener('keydown',e=>{
-  if(document.documentElement.classList.contains('loading'))return
+  if(rotationLocked()||document.documentElement.classList.contains('loading'))return
   if(s.reader){if(e.code==='Escape')leaveDesk();return}
   if(e.code==='Space'&&!s.paused&&['work','warn'].includes(s.phase)){
     e.preventDefault()
@@ -769,10 +803,10 @@ document.addEventListener('keydown',e=>{
 })
 document.addEventListener('visibilitychange',()=>{
   ambience()
-  if(document.hidden&&!s.paused&&['work','warn','look'].includes(s.phase))pause()
+  if(document.hidden&&!rotationLocked()&&!s.paused&&['work','warn','look'].includes(s.phase))pause()
 })
 setInterval(()=>{
-  if(!s.music||s.paused||muted||piano.active()||document.hidden)return
+  if(rotationLocked()||!s.music||s.paused||muted||piano.active()||document.hidden)return
   const seq=[64,71,74,78,76,71,69,67,62,69,73,76,74,69,66,0]
   const note=seq[musicBeat%seq.length]
   if(note)tone(440*2**((note-69)/12),.65,.045)
@@ -784,6 +818,7 @@ scene()
 reset()
 window.bootScreen?.()
 setInterval(()=>{
+  if(rotationLocked())return
   if(s.phase==='idle'&&!s.paused){ambient+=.1;draw()}
   else tick(.1)
 },100)
