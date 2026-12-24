@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Пока он печатает · DeepSeek</title>
 <style>
 html{background:#0b0b1c}
@@ -9,6 +9,13 @@ html{background:#0b0b1c}
 @keyframes cursor{50%{opacity:0}}
 </style>
 <body>
+<div id="rotate" hidden role="status">
+  <svg viewBox="0 0 64 48" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
+    <rect x="7" y="16" width="50" height="27" rx="4"/><path d="M50 25v9M17 11Q29-2 44 9m-8 1 9 0-1-9"/>
+  </svg>
+  Поверните телефон
+</div>
+<div id="session">
 <div id="boot"><div id="post">RAM OK &nbsp;<b class="cursor">_</b></div></div>
 <style>
 #boot.bios{background:repeating-linear-gradient(#12122b 0 2px,#111128 2px 4px);box-shadow:inset 0 0 14vw #050518}
@@ -43,12 +50,12 @@ window.bootScreen=(()=>{
     if(ctx){ctx.close().catch(()=>{});ctx=null}
   }
   function music(){
-    if(!window.AudioContext)return
+    if(!window.AudioContext||byId('session').inert)return
     if(ctx?.state==='running'){stop();byId('bootSound').textContent='♪ Со звуком';return}
     try{
       ctx??=new AudioContext()
       const play=()=>{
-        if(ctx?.state!=='running'||document.hidden)return
+        if(ctx?.state!=='running'||document.hidden||byId('session').inert)return
         const hz=[294,440,554,659,554,440,330,0,247,370,494,587,494,370,294,0][beat++%16]
         if(!hz)return
         const osc=ctx.createOscillator(),gain=ctx.createGain(),t=ctx.currentTime
@@ -105,6 +112,18 @@ window.bootScreen=(()=>{
   function track(label,promise){
     return promise.then(()=>line(label,'OK'),()=>{line(label,'ERR');throw Error(label)})
   }
+  async function loadRoom(){
+    const image=byId('roomImage')
+    try{
+      await image.decode()
+    }catch{
+      // Retry the visible image once, bypassing a failed cached response.
+      const url=new URL(image.src)
+      url.searchParams.set('retry',Date.now())
+      image.src=url.href
+      await image.decode()
+    }
+  }
   function background(node){
     const image=new Image()
     const src=getComputedStyle(node).backgroundImage
@@ -115,7 +134,7 @@ window.bootScreen=(()=>{
   return ()=>{
     document.querySelector('main').inert=true
     Promise.all([
-      track('Монитор',background(byId('room'))),
+      track('Монитор',loadRoom()),
       track('Значки',background(document.querySelector('#folder i'))),
       track('Дипсик',document.querySelector('#pet img').decode()),
       track('Шрифт',document.fonts.load('16px Tiny').catch(()=>{}))
@@ -130,7 +149,7 @@ window.bootScreen=(()=>{
 </script>
 <link rel="preload" as="image" href="room.webp" fetchpriority="high">
 <link rel="preload" as="image" href="icons.webp">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=19">
 <div class="bezel" aria-hidden="true"><i></i><i></i><i></i><i></i><div class="power"></div></div>
 <div class="socket" aria-hidden="true"></div>
 <main>
@@ -152,7 +171,9 @@ window.bootScreen=(()=>{
 <feDisplacementMap in="SourceGraphic" in2="map" xChannelSelector="R" yChannelSelector="G" id="panelWarp" scale="0"/>
 </filter>
 <clipPath id="windowGlass" clipPathUnits="objectBoundingBox"><use href="#panes" transform="scale(0.001515151515 0.001960784314)"/></clipPath></svg>
-<div id="backdrop"><div id="room"><div id="listening" hidden></div><div id="gaze"><i></i><i></i><i></i></div><div id="drops" style="clip-path:url(#windowGlass)"></div>
+<div id="backdrop"><div id="room">
+<img id="roomImage" src="room.webp" fetchpriority="high" alt="">
+<div id="listening" hidden></div><div id="gaze"><i></i><i></i><i></i></div><div id="drops" style="clip-path:url(#windowGlass)"></div>
 <div id="steam"></div></div>
 <div id="headphones" hidden>♪ ♫</div><div id="glass"></div></div>
 <div id="touch">
@@ -207,4 +228,5 @@ window.bootScreen=(()=>{
 <section id="farewell" hidden><div id="lost" aria-live="polite"></div><div id="erase"><div id="remaining"></div></div><button id="skip">Пропустить</button></section>
 <audio id="piano" loop preload="none" src="piano.mp3"></audio>
 <audio id="shower" loop preload="none" src="rain.flac"></audio>
-<script src="game.js"></script></html>
+</div>
+<script src="game.js?v=19"></script></html>
